@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f6f8f5" />
+  <title>Visol — Nikoh sari munosib tanishuv</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark">♡</div>
+      <div class="brand-copy"><strong>visol</strong><small>Nikoh sari munosib tanishuv</small></div>
+      <button class="icon-btn" id="notifications" aria-label="Bildirishnomalar">♧<span class="dot"></span></button>
+    </header>
+
+    <main>
+      <section class="welcome">
+        <div><p class="eyebrow">Xush kelibsiz</p><h1>Munosib insonni<br><em>topishga</em> bir qadam.</h1></div>
+        <div class="heart-orb">♡</div>
+      </section>
+
+      <section class="privacy-note"><span class="lock">⌑</span><div><b>Maxfiylik birinchi o‘rinda</b><p>Telefon, Telegram username va shaxsiy rasmlar yashirin saqlanadi.</p></div></section>
+
+      <section class="section-head"><div><p class="eyebrow">Sizga mos nomzodlar</p><h2>Tanishing</h2></div><button class="filter-btn" id="filterBtn">☷ Filtr</button></section>
+      <div class="filter-panel" id="filterPanel" hidden>
+        <label>Yosh oralig‘i<select id="ageFilter"><option value="all">Barchasi</option><option value="18-25">18–25</option><option value="26-30">26–30</option><option value="31-35">31–35</option><option value="36-45">36–45</option></select></label>
+        <label>Hudud<select id="cityFilter"><option value="all">Barcha hududlar</option><option>Toshkent</option><option>Samarqand</option><option>Farg‘ona</option><option>Andijon</option></select></label>
+        <button class="apply-btn" id="applyFilter">Natijalarni ko‘rish</button>
+      </div>
+
+      <div class="sort-row"><span>Avtomatik moslik bo‘yicha</span><span class="sort-pill">✦ Eng mos</span></div>
+      <section class="profiles" id="profiles">
+        <article class="profile-card" data-age="26" data-city="Toshkent">
+          <div class="avatar avatar-one"><span>♡</span><small>Rasm maxfiy</small></div>
+          <div class="profile-info"><div class="profile-title"><div><h3>Nomzod #1025</h3><p>26 yosh · Toshkent</p></div><span class="match">92% mos</span></div><p class="traits">Oilaviy qadriyatlar · Samimiylik · Kitobxonlik</p><div class="card-actions"><button class="outline-btn save-btn">♡ Saqlash</button><button class="dark-btn photo-btn">Rasmga ruxsat</button></div></div>
+        </article>
+        <article class="profile-card" data-age="29" data-city="Samarqand">
+          <div class="avatar avatar-two"><span>♡</span><small>Rasm maxfiy</small></div>
+          <div class="profile-info"><div class="profile-title"><div><h3>Nomzod #1048</h3><p>29 yosh · Samarqand</p></div><span class="match">87% mos</span></div><p class="traits">Oila · Sayohat · Mas’uliyat</p><div class="card-actions"><button class="outline-btn save-btn">♡ Saqlash</button><button class="dark-btn photo-btn">Rasmga ruxsat</button></div></div>
+        </article>
+        <article class="profile-card" data-age="33" data-city="Farg‘ona">
+          <div class="avatar avatar-three"><span>♡</span><small>Rasm maxfiy</small></div>
+          <div class="profile-info"><div class="profile-title"><div><h3>Nomzod #1091</h3><p>33 yosh · Farg‘ona</p></div><span class="match">81% mos</span></div><p class="traits">Halollik · Rivojlanish · Tinchlik</p><div class="card-actions"><button class="outline-btn save-btn">♡ Saqlash</button><button class="dark-btn photo-btn">Rasmga ruxsat</button></div></div>
+        </article>
+      </section>
+
+      <section class="premium-block"><div class="premium-top"><span>✦ VISOL PREMIUM</span><span class="crown">♛</span></div><h2>Jiddiy niyatlar<br>uchun kengroq imkoniyat.</h2><p>Cheksiz xabarlar va kengaytirilgan moslik tahlili.</p><div class="price-row"><strong>120 000 so‘m</strong><small>/ 1 oy</small></div><button class="premium-btn" data-plan="premium">Premium haqida</button><div class="vip-line">♛ VIP Premium <b>250 000 so‘m / oy</b></div></section>
+    </main>
+
+    <nav class="bottom-nav"><button class="active"><span>⌂</span>Bosh sahifa</button><button id="messagesTab"><span>◷</span>Xabarlar <i>3</i></button><button id="savedTab"><span>♡</span>Saqlangan</button><button id="profileTab"><span>○</span>Profil</button></nav>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
