@@ -1,13 +1,15 @@
 
 const SUPABASE_URL = "https://undwegbadfxvucrjkmfm.supabase.co";
-const SUPABASE_KEY = "PASTE_YOUR_PUBLISHABLE_KEY_HERE";
+const SUPABASE_KEY = "BU_YERGA_SB_PUBLISHABLE_KALITNI_QOYING";
 
+// Telegram Mini App
 const tg = window.Telegram?.WebApp;
 if (tg) {
   tg.ready();
   tg.expand();
 }
 
+// Xabar chiqarish
 const toastEl = document.getElementById("toast");
 let toastTimer;
 
@@ -15,9 +17,12 @@ function toast(message) {
   toastEl.textContent = message;
   toastEl.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3000);
+  toastTimer = setTimeout(() => {
+    toastEl.classList.remove("show");
+  }, 3000);
 }
 
+// Supabase kutubxonasini yuklash
 function loadScript(src) {
   return new Promise((resolve, reject) => {
     const script = document.createElement("script");
@@ -32,44 +37,52 @@ let db;
 let currentUser;
 let savedIds = new Set();
 
-async function startApp() {
-  if (SUPABASE_KEY.includes("PASTE_")) {
-    toast("Supabase Publishable kalitini kiriting.");
-    return;
-  }
+// SAHIFALAR ALMASHTIRISH
+function showPage(pageId) {
+  const profilePage = document.getElementById("profilePage");
 
-  try {
-    await loadScript(
-      "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
-    );
-
-    db = window.supabase.createClient(
-      SUPABASE_URL,
-      SUPABASE_KEY
-    );
-
-    let { data: sessionData } = await db.auth.getSession();
-
-    if (!sessionData.session) {
-      const { data, error } = await db.auth.signInAnonymously();
-      if (error) throw error;
-      currentUser = data.user;
+  document.querySelectorAll("main > *").forEach(section => {
+    if (section === profilePage) {
+      section.hidden = pageId !== "profilePage";
     } else {
-      currentUser = sessionData.session.user;
+      section.hidden = pageId === "profilePage";
     }
+  });
 
-    if (!currentUser) throw new Error("Akkaunt yaratilmadi.");
+  document.querySelectorAll(".bottom-nav button").forEach(btn => {
+    btn.classList.remove("active");
+  });
 
-    await loadFavorites();
-    await loadProfiles();
-
-    toast("Visol bazaga ulandi!");
-  } catch (error) {
-    console.error(error);
-    toast("Ulanishda xato: " + error.message);
+  if (pageId === "profilePage") {
+    document.getElementById("profileTab").classList.add("active");
+  } else {
+    document.querySelector(".bottom-nav button").classList.add("active");
   }
 }
 
+// PROFIL TUGMASI
+document.getElementById("profileTab").addEventListener("click", () => {
+  showPage("profilePage");
+});
+
+// BOSH SAHIFA TUGMASI
+document.querySelector(".bottom-nav button").addEventListener("click", () => {
+  showPage("home");
+});
+
+// PROFILNI TAHRIRLASH
+document.getElementById("editProfile")?.addEventListener("click", () => {
+  toast("Profilni tahrirlash bo‘limi tayyorlanmoqda.");
+});
+
+// PROFIL BO‘LIMIDAGI TUGMALAR
+document.querySelectorAll(".profile-menu button").forEach(button => {
+  button.addEventListener("click", () => {
+    toast(button.textContent.trim() + " bo‘limi tanlandi.");
+  });
+});
+
+// FAVORITLARNI YUKLASH
 async function loadFavorites() {
   const { data, error } = await db
     .from("favorites")
@@ -81,6 +94,7 @@ async function loadFavorites() {
   savedIds = new Set(data.map(item => item.profile_id));
 }
 
+// NOMZODLARNI YUKLASH
 async function loadProfiles() {
   const container = document.getElementById("profiles");
 
@@ -105,6 +119,13 @@ async function loadProfiles() {
     card.dataset.age = profile.age || "";
     card.dataset.city = profile.city || "";
 
+    const avatar = document.createElement("div");
+    avatar.className = "avatar avatar-one";
+    avatar.innerHTML = "<span>♡</span><small>Rasm maxfiy</small>";
+
+    const info = document.createElement("div");
+    info.className = "profile-info";
+
     const title = document.createElement("h3");
     title.textContent = profile.display_name || "Nomzod";
 
@@ -116,17 +137,6 @@ async function loadProfiles() {
     bio.className = "traits";
     bio.textContent = profile.bio || "Ma’lumot kiritilmagan";
 
-    const avatar = document.createElement("div");
-    avatar.className = "avatar avatar-one";
-    avatar.innerHTML = "<span>♡</span><small>Rasm maxfiy</small>";
-
-    const info = document.createElement("div");
-    info.className = "profile-info";
-
-    const titleRow = document.createElement("div");
-    titleRow.className = "profile-title";
-    titleRow.append(title);
-
     const actions = document.createElement("div");
     actions.className = "card-actions";
 
@@ -136,28 +146,28 @@ async function loadProfiles() {
       ? "♥ Saqlandi"
       : "♡ Saqlash";
 
-    save.addEventListener("click", () =>
-      toggleFavorite(profile.id, save)
-    );
+    save.addEventListener("click", () => {
+      toggleFavorite(profile.id, save);
+    });
 
     const photo = document.createElement("button");
     photo.className = "dark-btn photo-btn";
     photo.textContent = "Rasmga ruxsat";
 
-    photo.addEventListener("click", () =>
-      requestPhoto(profile.id)
-    );
+    photo.addEventListener("click", () => {
+      requestPhoto(profile.id);
+    });
 
     actions.append(save, photo);
-    info.append(titleRow, details, bio, actions);
+    info.append(title, details, bio, actions);
     card.append(avatar, info);
     container.appendChild(card);
   });
 }
 
+// PROFILNI SAQLASH
 async function toggleFavorite(profileId, button) {
   const exists = savedIds.has(profileId);
-
   let result;
 
   if (exists) {
@@ -188,9 +198,10 @@ async function toggleFavorite(profileId, button) {
     button.textContent = "♥ Saqlandi";
   }
 
-  toast(exists ? "Saqlanganlardan olindi" : "Profil saqlandi");
+  toast(exists ? "Saqlanganlardan olib tashlandi" : "Profil saqlandi");
 }
 
+// RASMGA RUXSAT SO‘RASH
 async function requestPhoto(profileId) {
   const { error } = await db
     .from("photo_requests")
@@ -208,6 +219,7 @@ async function requestPhoto(profileId) {
   toast("Rasmga ruxsat so‘rovi yuborildi!");
 }
 
+// FILTR
 document.getElementById("filterBtn").addEventListener("click", () => {
   const panel = document.getElementById("filterPanel");
   panel.hidden = !panel.hidden;
@@ -234,25 +246,69 @@ document.getElementById("applyFilter").addEventListener("click", () => {
   toast("Filtr qo‘llandi");
 });
 
+// PREMIUM
 document.querySelector('[data-plan="premium"]')
   .addEventListener("click", () => {
-    toast("Premium 120 000 so‘m. To‘lov tizimi hali ulanmagan.");
+    toast("Premium 120 000 so‘m. To‘lov hali ulanmagan.");
   });
 
+// XABARLAR
 document.getElementById("messagesTab").addEventListener("click", () => {
-  toast("Xabarlar bo‘limi keyingi bosqichda ulanadi.");
+  toast("Xabarlar bo‘limi hali ulanmagan.");
 });
 
+// SAQLANGANLAR
 document.getElementById("savedTab").addEventListener("click", () => {
-  toast("Saqlangan profillar bazada saqlanadi.");
+  toast("Saqlangan profillar bo‘limi tayyorlanmoqda.");
 });
 
-document.getElementById("profileTab").addEventListener("click", () => {
-  toast("Profil yaratish bo‘limi keyingi bosqichda ulanadi.");
-});
-
+// BILDIRISHNOMALAR
 document.getElementById("notifications").addEventListener("click", () => {
-  toast("Bildirishnomalar hozircha yo‘q.");
+  toast("Hozircha yangi bildirishnomalar yo‘q.");
 });
+
+// ILOVANI ISHGA TUSHIRISH
+async function startApp() {
+  showPage("home");
+
+  if (SUPABASE_KEY.includes("BU_YERGA")) {
+    toast("Supabase Publishable kalitini kiriting.");
+    return;
+  }
+
+  try {
+    await loadScript(
+      "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+    );
+
+    db = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
+
+    let { data: sessionData } = await db.auth.getSession();
+
+    if (!sessionData.session) {
+      const { data, error } = await db.auth.signInAnonymously();
+
+      if (error) throw error;
+      currentUser = data.user;
+    } else {
+      currentUser = sessionData.session.user;
+    }
+
+    if (!currentUser) {
+      throw new Error("Akkaunt yaratilmadi.");
+    }
+
+    await loadFavorites();
+    await loadProfiles();
+
+    toast("Visol bazaga ulandi!");
+  } catch (error) {
+    console.error(error);
+    toast("Ulanishda xato: " + error.message);
+  }
+}
 
 startApp();
