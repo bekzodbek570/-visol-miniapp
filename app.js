@@ -1,4 +1,3 @@
-
 const SUPABASE_URL = "https://undwegbadfxvucrjkmfm.supabase.co";
 const SUPABASE_KEY = "BU_YERGA_SB_PUBLISHABLE_KALITNI_QOYING";
 
@@ -9,26 +8,27 @@ if (tg) {
   tg.expand();
 }
 
-// Xabar chiqarish
-const toastEl = document.getElementById("toast");
+// ---------- Yordamchi funksiyalar ----------
+const $ = (id) => document.getElementById(id);
+const on = (el, event, handler) => el?.addEventListener(event, handler);
+
+const toastEl = $("toast");
 let toastTimer;
 
 function toast(message) {
+  if (!toastEl) return;
   toastEl.textContent = message;
   toastEl.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    toastEl.classList.remove("show");
-  }, 3000);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3000);
 }
 
-// Supabase kutubxonasini yuklash
 function loadScript(src) {
   return new Promise((resolve, reject) => {
     const script = document.createElement("script");
     script.src = src;
     script.onload = resolve;
-    script.onerror = reject;
+    script.onerror = () => reject(new Error("Kutubxona yuklanmadi"));
     document.head.appendChild(script);
   });
 }
@@ -37,52 +37,48 @@ let db;
 let currentUser;
 let savedIds = new Set();
 
-// SAHIFALAR ALMASHTIRISH
+// ---------- Sahifalarni almashtirish ----------
 function showPage(pageId) {
-  const profilePage = document.getElementById("profilePage");
+  const isProfile = pageId === "profilePage";
 
-  document.querySelectorAll("main > *").forEach(section => {
-    if (section === profilePage) {
-      section.hidden = pageId !== "profilePage";
+  document.querySelectorAll("main > *").forEach((section) => {
+    // Filtr paneli faqat tugma orqali ochiladi
+    if (section.id === "filterPanel") return;
+
+    if (section.id === "profilePage") {
+      section.hidden = !isProfile;
     } else {
-      section.hidden = pageId === "profilePage";
+      section.hidden = isProfile;
     }
   });
 
-  document.querySelectorAll(".bottom-nav button").forEach(btn => {
-    btn.classList.remove("active");
-  });
+  if (isProfile) $("filterPanel") && ($("filterPanel").hidden = true);
 
-  if (pageId === "profilePage") {
-    document.getElementById("profileTab").classList.add("active");
+  document
+    .querySelectorAll(".bottom-nav button")
+    .forEach((btn) => btn.classList.remove("active"));
+
+  if (isProfile) {
+    $("profileTab")?.classList.add("active");
   } else {
-    document.querySelector(".bottom-nav button").classList.add("active");
+    document.querySelector(".bottom-nav button")?.classList.add("active");
   }
 }
 
-// PROFIL TUGMASI
-document.getElementById("profileTab").addEventListener("click", () => {
-  showPage("profilePage");
-});
+on($("profileTab"), "click", () => showPage("profilePage"));
+on(document.querySelector(".bottom-nav button"), "click", () => showPage("home"));
 
-// BOSH SAHIFA TUGMASI
-document.querySelector(".bottom-nav button").addEventListener("click", () => {
-  showPage("home");
-});
-
-// PROFILNI TAHRIRLASH
-document.getElementById("editProfile")?.addEventListener("click", () => {
+on($("editProfile"), "click", () => {
   toast("Profilni tahrirlash bo‘limi tayyorlanmoqda.");
 });
 
-// PROFIL BO‘LIMIDAGI TUGMALAR
-document.querySelectorAll(".profile-menu button").forEach(button => {
-  button.addEventListener("click", () => {
+document.querySelectorAll(".profile-menu button").forEach((button) => {
+  on(button, "click", () => {
     toast(button.textContent.trim() + " bo‘limi tanlandi.");
   });
 });
 
-// FAVORITLARNI YUKLASH
+// ---------- Ma'lumotlarni yuklash ----------
 async function loadFavorites() {
   const { data, error } = await db
     .from("favorites")
@@ -90,13 +86,12 @@ async function loadFavorites() {
     .eq("user_id", currentUser.id);
 
   if (error) throw error;
-
-  savedIds = new Set(data.map(item => item.profile_id));
+  savedIds = new Set((data || []).map((item) => item.profile_id));
 }
 
-// NOMZODLARNI YUKLASH
 async function loadProfiles() {
-  const container = document.getElementById("profiles");
+  const container = $("profiles");
+  if (!container) return;
 
   const { data, error } = await db
     .from("profiles")
@@ -113,7 +108,7 @@ async function loadProfiles() {
     return;
   }
 
-  data.forEach(profile => {
+  data.forEach((profile) => {
     const card = document.createElement("article");
     card.className = "profile-card";
     card.dataset.age = profile.age || "";
@@ -130,8 +125,9 @@ async function loadProfiles() {
     title.textContent = profile.display_name || "Nomzod";
 
     const details = document.createElement("p");
-    details.textContent =
-      `${profile.age || "?"} yosh · ${profile.city || "Hudud ko‘rsatilmagan"}`;
+    details.textContent = `${profile.age || "?"} yosh · ${
+      profile.city || "Hudud ko‘rsatilmagan"
+    }`;
 
     const bio = document.createElement("p");
     bio.className = "traits";
@@ -142,21 +138,13 @@ async function loadProfiles() {
 
     const save = document.createElement("button");
     save.className = "outline-btn save-btn";
-    save.textContent = savedIds.has(profile.id)
-      ? "♥ Saqlandi"
-      : "♡ Saqlash";
-
-    save.addEventListener("click", () => {
-      toggleFavorite(profile.id, save);
-    });
+    save.textContent = savedIds.has(profile.id) ? "♥ Saqlandi" : "♡ Saqlash";
+    save.addEventListener("click", () => toggleFavorite(profile.id, save));
 
     const photo = document.createElement("button");
     photo.className = "dark-btn photo-btn";
     photo.textContent = "Rasmga ruxsat";
-
-    photo.addEventListener("click", () => {
-      requestPhoto(profile.id);
-    });
+    photo.addEventListener("click", () => requestPhoto(profile.id));
 
     actions.append(save, photo);
     info.append(title, details, bio, actions);
@@ -165,71 +153,76 @@ async function loadProfiles() {
   });
 }
 
-// PROFILNI SAQLASH
+// ---------- Amallar ----------
 async function toggleFavorite(profileId, button) {
-  const exists = savedIds.has(profileId);
-  let result;
-
-  if (exists) {
-    result = await db
-      .from("favorites")
-      .delete()
-      .eq("user_id", currentUser.id)
-      .eq("profile_id", profileId);
-  } else {
-    result = await db
-      .from("favorites")
-      .insert({
-        user_id: currentUser.id,
-        profile_id: profileId
-      });
-  }
-
-  if (result.error) {
-    toast("Saqlashda xato: " + result.error.message);
+  if (!db || !currentUser) {
+    toast("Avval bazaga ulanish kerak.");
     return;
   }
 
-  if (exists) {
-    savedIds.delete(profileId);
-    button.textContent = "♡ Saqlash";
-  } else {
-    savedIds.add(profileId);
-    button.textContent = "♥ Saqlandi";
-  }
+  const exists = savedIds.has(profileId);
+  button.disabled = true;
 
-  toast(exists ? "Saqlanganlardan olib tashlandi" : "Profil saqlandi");
+  try {
+    const result = exists
+      ? await db
+          .from("favorites")
+          .delete()
+          .eq("user_id", currentUser.id)
+          .eq("profile_id", profileId)
+      : await db
+          .from("favorites")
+          .insert({ user_id: currentUser.id, profile_id: profileId });
+
+    if (result.error) throw result.error;
+
+    if (exists) {
+      savedIds.delete(profileId);
+      button.textContent = "♡ Saqlash";
+    } else {
+      savedIds.add(profileId);
+      button.textContent = "♥ Saqlandi";
+    }
+
+    toast(exists ? "Saqlanganlardan olib tashlandi" : "Profil saqlandi");
+  } catch (error) {
+    toast("Saqlashda xato: " + error.message);
+  } finally {
+    button.disabled = false;
+  }
 }
 
-// RASMGA RUXSAT SO‘RASH
 async function requestPhoto(profileId) {
-  const { error } = await db
-    .from("photo_requests")
-    .insert({
+  if (!db || !currentUser) {
+    toast("Avval bazaga ulanish kerak.");
+    return;
+  }
+
+  try {
+    const { error } = await db.from("photo_requests").insert({
       requester_id: currentUser.id,
       owner_id: profileId,
-      status: "pending"
+      status: "pending",
     });
 
-  if (error) {
+    if (error) throw error;
+    toast("Rasmga ruxsat so‘rovi yuborildi!");
+  } catch (error) {
     toast("So‘rov yuborilmadi: " + error.message);
-    return;
   }
-
-  toast("Rasmga ruxsat so‘rovi yuborildi!");
 }
 
-// FILTR
-document.getElementById("filterBtn").addEventListener("click", () => {
-  const panel = document.getElementById("filterPanel");
-  panel.hidden = !panel.hidden;
+// ---------- Filtr ----------
+on($("filterBtn"), "click", () => {
+  const panel = $("filterPanel");
+  if (panel) panel.hidden = !panel.hidden;
 });
 
-document.getElementById("applyFilter").addEventListener("click", () => {
-  const age = document.getElementById("ageFilter").value;
-  const city = document.getElementById("cityFilter").value;
+on($("applyFilter"), "click", () => {
+  const age = $("ageFilter")?.value || "all";
+  const city = $("cityFilter")?.value || "all";
 
-  document.querySelectorAll(".profile-card").forEach(card => {
+  document.querySelectorAll(".profile-card").forEach((card) => {
     const a = Number(card.dataset.age);
     let ageOk = true;
 
@@ -242,32 +235,28 @@ document.getElementById("applyFilter").addEventListener("click", () => {
     card.style.display = ageOk && cityOk ? "" : "none";
   });
 
-  document.getElementById("filterPanel").hidden = true;
+  if ($("filterPanel")) $("filterPanel").hidden = true;
   toast("Filtr qo‘llandi");
 });
 
-// PREMIUM
-document.querySelector('[data-plan="premium"]')
-  .addEventListener("click", () => {
-    toast("Premium 120 000 so‘m. To‘lov hali ulanmagan.");
-  });
+// ---------- Boshqa tugmalar ----------
+on(document.querySelector('[data-plan="premium"]'), "click", () => {
+  toast("Premium 120 000 so‘m. To‘lov hali ulanmagan.");
+});
 
-// XABARLAR
-document.getElementById("messagesTab").addEventListener("click", () => {
+on($("messagesTab"), "click", () => {
   toast("Xabarlar bo‘limi hali ulanmagan.");
 });
 
-// SAQLANGANLAR
-document.getElementById("savedTab").addEventListener("click", () => {
+on($("savedTab"), "click", () => {
   toast("Saqlangan profillar bo‘limi tayyorlanmoqda.");
 });
 
-// BILDIRISHNOMALAR
-document.getElementById("notifications").addEventListener("click", () => {
+on($("notifications"), "click", () => {
   toast("Hozircha yangi bildirishnomalar yo‘q.");
 });
 
-// ILOVANI ISHGA TUSHIRISH
+// ---------- Ishga tushirish ----------
 async function startApp() {
   showPage("home");
 
@@ -277,29 +266,21 @@ async function startApp() {
   }
 
   try {
-    await loadScript(
-      "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
-    );
+    await loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2");
 
-    db = window.supabase.createClient(
-      SUPABASE_URL,
-      SUPABASE_KEY
-    );
+    db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    let { data: sessionData } = await db.auth.getSession();
+    const { data: sessionData } = await db.auth.getSession();
 
-    if (!sessionData.session) {
+    if (sessionData?.session) {
+      currentUser = sessionData.session.user;
+    } else {
       const { data, error } = await db.auth.signInAnonymously();
-
       if (error) throw error;
       currentUser = data.user;
-    } else {
-      currentUser = sessionData.session.user;
     }
 
-    if (!currentUser) {
-      throw new Error("Akkaunt yaratilmadi.");
-    }
+    if (!currentUser) throw new Error("Akkaunt yaratilmadi.");
 
     await loadFavorites();
     await loadProfiles();
@@ -311,4 +292,9 @@ async function startApp() {
   }
 }
 
-startApp();
+// DOM tayyor bo'lgach ishga tushirish
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", startApp);
+} else {
+  startApp();
+}
